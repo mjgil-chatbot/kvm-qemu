@@ -1,0 +1,17 @@
+# VM disk images
+*.qcow2
+*.raw
+*.img
+
+# Ubuntu ISO (downloaded, not tracked)
+isos/
+
+# Build artifacts
+target/
+
+# SSH keys for VM access
+*.pem
+*.key
+
+# Logs
+*.log

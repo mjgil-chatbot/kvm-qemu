@@ -1,0 +1,16 @@
+[Unit]
+Description=rust-chatbot codex instance
+After=network.target
+
+[Service]
+Type=simple
+User=m
+Environment="HOME=/home/m"
+Environment="REPO_ROOT=/home/m/git/rust-chatbot"
+ExecStart=/home/m/git/kvm-qemu-chatbot/run.sh
+WorkingDirectory=/home/m/git/rust-chatbot
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
