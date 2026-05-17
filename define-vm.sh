@@ -6,17 +6,25 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VM_NAME="rust-chatbot"
-DISK_PATH="${DISK_PATH:-$HOME/vms/$VM_NAME.qcow2}"
+OUTPUT_DIR="${OUTPUT_DIR:-$HOME/vms-packer}"
+PACKER_DISK="${OUTPUT_DIR}/packer-ubuntu-server"
+DISK_PATH="${DISK_PATH:-$PACKER_DISK}"
 RAM="${RAM:-8G}"
 CPUS="${CPUS:-4}"
 SPICE_PORT="${SPICE_PORT:-5930}"
 HOST_RUST_CHATBOT="${HOST_RUST_CHATBOT:-$HOME/git/rust-chatbot}"
 
+if [ ! -f "$DISK_PATH" ]; then
+    echo "Disk image not found: $DISK_PATH" >&2
+    echo "Run ./build.sh first, or set DISK_PATH explicitly." >&2
+    exit 1
+fi
+
 LIBVIRT_XML=$(mktemp)
 cat > "$LIBVIRT_XML" << EOF
 <domain type='kvm'>
   <name>$VM_NAME</name>
-  <memory unit='G'>$(( ${RAM%%G} ))</memory>
+  <memory unit='MiB'>$(( ${RAM%%G} * 1024 ))</memory>
   <vcpu>$CPUS</vcpu>
   <os>
     <type arch='x86_64'>hvm</type>
@@ -24,6 +32,7 @@ cat > "$LIBVIRT_XML" << EOF
   </os>
   <devices>
     <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2'/>
       <source file='$DISK_PATH'/>
       <target dev='vda' bus='virtio'/>
     </disk>
@@ -41,9 +50,12 @@ cat > "$LIBVIRT_XML" << EOF
       <codec type='duplex'/>
     </sound>
     <input type='tablet' bus='usb'/>
-    <serial console='pty'>
-      <target type='serial' port='0'/>
+    <serial type='pty'>
+      <target port='0'/>
     </serial>
+    <console type='pty'>
+      <target type='serial' port='0'/>
+    </console>
     <interface type='user'>
       <model type='virtio'/>
     </interface>
@@ -51,6 +63,11 @@ cat > "$LIBVIRT_XML" << EOF
 </domain>
 EOF
 
-virsh define "$LIBVIRT_XML" 2>/dev/null || virsh undefine "$VM_NAME" 2>/dev/null && virsh define "$LIBVIRT_XML"
+if virsh dominfo "$VM_NAME" >/dev/null 2>&1; then
+    virsh undefine "$VM_NAME"
+fi
+
+virsh define "$LIBVIRT_XML"
 rm -f "$LIBVIRT_XML"
-echo "VM '$VM_NAME' defined. Open virt-manager to use it."
+echo "VM '$VM_NAME' defined in $(virsh uri)."
+echo "If virt-manager still does not show it, open the 'QEMU/KVM - system' connection."
