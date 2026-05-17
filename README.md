@@ -17,22 +17,23 @@ Run rust-chatbot inside an isolated Ubuntu Desktop VM, using **host's pre-built 
 # 2. Download Ubuntu Desktop ISO (auto-downloaded if missing)
 ./download-iso.sh
 
-# 3. Launch VM and install Ubuntu Desktop
-./launch.sh
-# Follow Ubuntu install steps inside the VM.
-# IMPORTANT: Set hostname to "rust-chatbot-vm" so mount tag matches.
+# 3. Define VM in virt-manager
+./define-vm.sh
+# Then open virt-manager to install Ubuntu
+
+# 4. Launch virt-manager and install Ubuntu Desktop
+virt-manager
+# Double-click "rust-chatbot" → click "Begin Installation"
+# Follow Ubuntu install steps.
 # When prompted for disk partition, use whole disk (30GB+).
 
-# 4. After install, boot from disk. Inside the VM:
+# 5. After install, boot from disk. Inside the VM:
 sudo apt install spice-vdagent  # for clipboard/mouse
 # Add to /etc/fstab for persistent mount:
 # host /host 9p  trans=virtio,ro  0  0
 mkdir -p /host
 mount /host
 # Verify: ls /host/target/release/rcc
-
-# 5. From host: start the VM
-./launch.sh
 ```
 
 ## Auto-run via systemd (on host)
@@ -75,15 +76,44 @@ journalctl -u rust-chatbot.service -f
 
 ## VM Management
 
+**virt-manager (recommended GUI)**
+
 ```bash
-# Start VM
-./launch.sh
+virt-manager
+```
 
-# Stop VM (from virsh or virt-manager)
-virsh destroy rust-chatbot
+1. Open `virt-manager`
+2. File → Connect to a remote host:
+   - Method: `SSH`
+   - Hostname: `localhost` (or `qemu:///system` for local root)
+   - Username: `m`
+3. Your VM `rust-chatbot` will appear — double-click to open the SPICE console
+4. To start: right-click → Run
+5. To stop: right-click → Shut Down → Force Off
 
-# Attach via SPICE (port 5930)
+**virsh (CLI)**
+
+```bash
+virsh list --all
+virsh start rust-chatbot
+virsh destroy rust-chatbot   # force stop
+virsh shutdown rust-chatbot   # graceful stop
+virsh console rust-chatbot   # text console
+```
+
+**SPICE client**
+
+```bash
 spicy -h localhost -p 5930
+# or
+remote-viewer spice://localhost:5930
+```
+
+**QEMU monitor**
+
+```bash
+telnet localhost 44440
+# then: quit to exit, info status for VM state
 ```
 
 ## Environment Variables

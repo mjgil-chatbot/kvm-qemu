@@ -37,8 +37,7 @@ fi
     -hda "$DISK_PATH" \
     -cdrom "$ISO_PATH" \
     -boot d \
-    -display spice \
-    -spice port="$SPICE_PORT",addr=localhost,disable-ticketing \
+    -spice port="$SPICE_PORT",addr=localhost,disable-ticketing=on \
     -device virtio-serial \
     -chardev spicevmc,id=vdagent,name=vdagent \
     -device virtserialport,chardev=vdagent,name=com.redhat.spice.0 \
@@ -48,5 +47,6 @@ fi
     -device virtio-net-pci,netdev=net0 \
     -usb \
     -device usb-tablet \
-    -fsdev local,id=host share=readonly,path="$HOST_RUST_CHATBOT" \
-    -device virtfs-9p-drive,fsdev=host,mount_tag=host
+    -fsdev local,id=host,security_model=mapped-file,readonly=on,path="$HOST_RUST_CHATBOT" \
+    -device virtio-9p-pci,fsdev=host,mount_tag=host \
+    -monitor telnet:127.0.0.1:44440,server,nowait \
