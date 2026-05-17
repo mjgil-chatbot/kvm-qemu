@@ -69,7 +69,7 @@ cat > "$LIBVIRT_XML" << EOF
       <target type='serial' port='0'/>
     </console>
     <video>
-      <model type='qxl'/>
+      <model type='virtio' heads='1' primary='yes'/>
     </video>
     <interface type='user'>
       <model type='virtio'/>
