@@ -12,18 +12,14 @@ Run rust-chatbot inside an isolated Ubuntu Desktop VM using **Packer** for fully
 ## Setup
 
 ```bash
-# 1. Download Ubuntu Server cloud image (~557MB), convert to qcow2, resize to 50G
+# 1. Build the VM image with the wrapper script
 cd ~/git/kvm-qemu-chatbot
-./create-disk.sh
+./build.sh
 
-# 2. Build VM image with Packer (installs Ubuntu Desktop + configures everything)
-packer init ubuntu-desktop.pkr.hcl
-packer build -var "ssh_user=m" -var "ssh_pass=ubuntu" ubuntu-desktop.pkr.hcl
-
-# 3. Define VM in virt-manager
+# 2. Define VM in virt-manager
 ./define-vm.sh
 
-# 4. Open virt-manager → double-click "rust-chatbot" → Start
+# 3. Open virt-manager → double-click "rust-chatbot" → Start
 virt-manager
 ```
 
@@ -61,8 +57,8 @@ Host (QEMU/KVM)
 │   └── target/release/rcc     ← pre-built binary
 │
 └── VM (Ubuntu Desktop, built by Packer)
-    └── /host/                 ← mounts host's rust-chatbot
-        └── run.sh             ← calls /host/.../rcc codex
+    └── /host/                 ← mounted rust-chatbot repo root
+        └── target/release/rcc ← executed by run.sh
 ```
 
 ## Workflow
@@ -101,9 +97,9 @@ rm -rf /home/m/vms
 ```
 
 **Packer can't SSH into VM**
-- Check `boot_wait` — cloud images take 30-60s to bring up SSH
-- Verify `ssh_timeout` is long enough (60m)
-- Try `ssh -p 2222 ubuntu@localhost` from host
+- Cloud images need a NoCloud seed; this repo now injects it via `cd_content`
+- Keep `SSH_USER=ubuntu` unless you also change the cloud-init seed
+- Try the wrapper: `./build.sh`
 
 **VM won't boot**
 - Ensure KVM acceleration: `ls /dev/kvm` — if missing, check VT-x/AMD-V in BIOS

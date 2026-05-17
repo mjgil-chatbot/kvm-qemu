@@ -8,9 +8,17 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VM_NAME="rust-chatbot"
 DISK_PATH="${DISK_PATH:-$HOME/vms/$VM_NAME.qcow2}"
 CLOUD_IMG="${HOME}/.cache/ubuntu-24.04-server-cloudimg-amd64.img"
-PACKER_FILE="${PACKER_FILE:-$SCRIPT_DIR/ubuntu-desktop.packer.json}"
-SSH_USER="${SSH_USER:-m}"
+PACKER_FILE="${PACKER_FILE:-$SCRIPT_DIR/ubuntu-desktop.pkr.hcl}"
+SSH_USER="${SSH_USER:-ubuntu}"
 SSH_PASS="${SSH_PASS:-ubuntu}"
+RAM="${RAM:-4096}"
+HEADLESS="${HEADLESS:-true}"
+
+if [ -w /dev/kvm ] && [ -c /dev/kvm ]; then
+    ACCELERATOR="${ACCELERATOR:-kvm}"
+else
+    ACCELERATOR="${ACCELERATOR:-tcg}"
+fi
 
 mkdir -p "$(dirname "$DISK_PATH")"
 
@@ -33,6 +41,9 @@ packer validate \
     -var "ssh_user=$SSH_USER" \
     -var "ssh_pass=$SSH_PASS" \
     -var "disk_path=$DISK_PATH" \
+    -var "accelerator=$ACCELERATOR" \
+    -var "ram=$RAM" \
+    -var "headless=$HEADLESS" \
     "$PACKER_FILE"
 
 echo "Building with Packer (this will take a while)..."
@@ -40,6 +51,9 @@ packer build \
     -var "ssh_user=$SSH_USER" \
     -var "ssh_pass=$SSH_PASS" \
     -var "disk_path=$DISK_PATH" \
+    -var "accelerator=$ACCELERATOR" \
+    -var "ram=$RAM" \
+    -var "headless=$HEADLESS" \
     "$PACKER_FILE"
 
 echo "Done: $DISK_PATH"

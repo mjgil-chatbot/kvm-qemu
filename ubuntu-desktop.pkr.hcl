@@ -16,10 +16,30 @@ source "qemu" "ubuntu-server" {
   format       = "qcow2"
   output_directory = var.output_dir
   disk_size    = var.disk_size
+  cd_label     = "cidata"
+  cd_content = {
+    "meta-data" = <<-EOF
+instance-id: rust-chatbot
+local-hostname: rust-chatbot
+EOF
+    "user-data" = <<-EOF
+#cloud-config
+ssh_pwauth: true
+chpasswd:
+  expire: false
+  users:
+    - name: ubuntu
+      password: ${var.ssh_pass}
+      type: text
+EOF
+  }
+
+  disk_interface = "virtio"
+  disk_cache = "writeback"
 
   memory       = var.ram
   cpus         = var.cpus
-  accelerator  = "kvm"
+  accelerator  = var.accelerator
   headless     = var.headless
 
   boot_wait    = "60s"
@@ -29,16 +49,9 @@ source "qemu" "ubuntu-server" {
   ssh_username = var.ssh_user
   ssh_password = var.ssh_pass
   ssh_timeout  = "60m"
-  ssh_handshake_attempts = 100
+  ssh_handshake_attempts = 200
 
   shutdown_command = "echo '${var.ssh_pass}' | sudo -S shutdown -h now"
-
-  qemuargs = [
-    ["-netdev", "user,id=net0,hostfwd=tcp::2222-:22"],
-    ["-device", "virtio-net-pci,netdev=net0"],
-    ["-display", "spice"],
-    ["-spice", "port=${var.spice_port},disable-ticketing=on"]
-  ]
 }
 
 build {
@@ -46,20 +59,19 @@ build {
   sources = ["source.qemu.ubuntu-server"]
 
   provisioner "shell" {
-    execute_command = "echo '${var.ssh_pass}' | sudo -S bash -c '{{ .Vars }}'"
+    execute_command = "echo '${var.ssh_pass}' | sudo -S env {{ .Vars }} bash '{{ .Path }}'"
     inline = [
       "set -e",
-      "while ! ping -c1 8.8.8.8 &>/dev/null 2>&1; do sleep 5; done",
+      "cloud-init status --wait || true",
       "export DEBIAN_FRONTEND=noninteractive",
-      "apt-get update -y",
+      "until apt-get update -y; do sleep 5; done",
       "apt-get install -y ubuntu-desktop spice-vdagent openssh-server qemu-guest-agent git",
       "echo '${var.ssh_user}:${var.ssh_pass}' | chpasswd",
-      "usermod -aG sudo,kvm,libvirt ${var.ssh_user}",
+      "usermod -aG sudo ${var.ssh_user}",
       "mkdir -p /host",
-      "echo 'host /host 9p trans=virtio,ro  0  0' >> /etc/fstab",
+      "grep -q '^host /host 9p ' /etc/fstab || echo 'host /host 9p trans=virtio,ro  0  0' >> /etc/fstab",
       "mkdir -p /home/${var.ssh_user}/git",
       "git clone https://github.com/mjgil/rust-chatbot.git /home/${var.ssh_user}/git/rust-chatbot || true",
-      "ln -sf /home/${var.ssh_user}/git/kvm-qemu-chatbot/run.sh /home/${var.ssh_user}/git/rust-chatbot/run.sh 2>/dev/null || true",
       "systemctl enable ssh"
     ]
   }
@@ -72,7 +84,7 @@ variable "disk_path" {
 
 variable "output_dir" {
   type    = string
-  default = "/home/m/vms"
+  default = "/home/m/vms-packer"
 }
 
 variable "disk_size" {
@@ -82,7 +94,7 @@ variable "disk_size" {
 
 variable "ram" {
   type    = number
-  default = 8192
+  default = 4096
 }
 
 variable "cpus" {
@@ -103,7 +115,12 @@ variable "ssh_pass" {
 
 variable "headless" {
   type    = bool
-  default = false
+  default = true
+}
+
+variable "accelerator" {
+  type    = string
+  default = "kvm"
 }
 
 variable "spice_port" {

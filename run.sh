@@ -4,19 +4,18 @@
 
 set -euo pipefail
 
-REPO_ROOT="${REPO_ROOT:-$HOME/git/rust-chatbot}"
-RCC_BIN="$(rust_chatbot_release_dir "$REPO_ROOT")/rcc"
-SPICE_PORT="${SPICE_PORT:-5930}"
+HOST_REPO_ROOT="${HOST_REPO_ROOT:-/host}"
 
-source "$REPO_ROOT/scripts/common.sh"
+source "$HOST_REPO_ROOT/scripts/common.sh"
+RCC_BIN="$(rust_chatbot_release_dir "$HOST_REPO_ROOT")/rcc"
 
 # Check if binaries exist on shared mount
-if [ ! -x "/host/git/rust-chatbot/target/release/rcc" ]; then
-    echo "Error: rcc not found on shared mount at /host/git/rust-chatbot/target/release/rcc"
-    echo "Make sure launch.sh was started with --shared-mount"
+if [ ! -x "$RCC_BIN" ]; then
+    echo "Error: rcc not found on shared mount at $RCC_BIN"
+    echo "Make sure the host rust-chatbot repo is mounted at $HOST_REPO_ROOT"
     exit 1
 fi
 
 # Run rcc codex using host binaries
 echo "[$(date)] Starting rust-chatbot (rcc codex)..."
-exec /host/git/rust-chatbot/target/release/rcc codex
+exec "$RCC_BIN" codex
