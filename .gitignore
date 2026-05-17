@@ -5,6 +5,8 @@
 
 # Ubuntu ISO (downloaded, not tracked)
 isos/
+*.iso
+ubuntu-*.iso
 
 # Build artifacts
 target/
@@ -16,5 +18,11 @@ target/
 # Logs
 *.log
 
-# Packer output
-output-*/
+# Packer
+*.pkr.hcl.tmp
+*.packer.json
+
+# Cloud-init seed
+user-data
+meta-data
+*-seed.iso
