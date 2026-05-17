@@ -10,7 +10,7 @@ packer {
 
 source "qemu" "ubuntu-server" {
   iso_url      = var.disk_path
-  iso_checksum = "none"
+  iso_checksum = var.disk_checksum
 
   disk_image   = true
   format       = "qcow2"
@@ -85,6 +85,11 @@ variable "disk_path" {
 variable "output_dir" {
   type    = string
   default = "/home/m/vms-packer"
+}
+
+variable "disk_checksum" {
+  type    = string
+  default = "none"
 }
 
 variable "disk_size" {

@@ -8,6 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VM_NAME="rust-chatbot"
 OUTPUT_DIR="${OUTPUT_DIR:-$HOME/vms-packer}"
 PACKER_DISK="${OUTPUT_DIR}/packer-ubuntu-server"
+BUILD_SENTINEL="${OUTPUT_DIR}/.build-complete"
 DISK_PATH="${DISK_PATH:-$PACKER_DISK}"
 RAM="${RAM:-8G}"
 CPUS="${CPUS:-4}"
@@ -17,6 +18,12 @@ HOST_RUST_CHATBOT="${HOST_RUST_CHATBOT:-$HOME/git/rust-chatbot}"
 if [ ! -f "$DISK_PATH" ]; then
     echo "Disk image not found: $DISK_PATH" >&2
     echo "Run ./build.sh first, or set DISK_PATH explicitly." >&2
+    exit 1
+fi
+
+if [ "$DISK_PATH" = "$PACKER_DISK" ] && [ ! -f "$BUILD_SENTINEL" ]; then
+    echo "Packer output exists but is not marked complete: $DISK_PATH" >&2
+    echo "Re-run ./build.sh to completion before defining the VM." >&2
     exit 1
 fi
 
@@ -30,6 +37,11 @@ cat > "$LIBVIRT_XML" << EOF
     <type arch='x86_64'>hvm</type>
     <boot dev='hd'/>
   </os>
+  <features>
+    <acpi/>
+    <apic/>
+  </features>
+  <cpu mode='host-passthrough'/>
   <devices>
     <disk type='file' device='disk'>
       <driver name='qemu' type='qcow2'/>
@@ -56,6 +68,9 @@ cat > "$LIBVIRT_XML" << EOF
     <console type='pty'>
       <target type='serial' port='0'/>
     </console>
+    <video>
+      <model type='qxl'/>
+    </video>
     <interface type='user'>
       <model type='virtio'/>
     </interface>
