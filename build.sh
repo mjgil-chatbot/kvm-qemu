@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Build script using Packer with cloud-init autoinstall
+# Uses Ubuntu Server cloud image + provisions desktop on top
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VM_NAME="rust-chatbot"
+DISK_PATH="${DISK_PATH:-$HOME/vms/$VM_NAME.qcow2}"
+CLOUD_IMG="${HOME}/.cache/ubuntu-24.04-server-cloudimg-amd64.img"
+PACKER_FILE="${PACKER_FILE:-$SCRIPT_DIR/ubuntu-desktop.packer.json}"
+SSH_USER="${SSH_USER:-m}"
+SSH_PASS="${SSH_PASS:-ubuntu}"
+
+mkdir -p "$(dirname "$DISK_PATH")"
+
+if [ ! -f "$CLOUD_IMG" ]; then
+    echo "Downloading Ubuntu Server cloud image..."
+    curl -L -# -o "${CLOUD_IMG}.tmp" \
+        "https://cloud-images.ubuntu.com/releases/24.04/release-20240605.1/ubuntu-24.04-server-cloudimg-amd64.img"
+    mv "${CLOUD_IMG}.tmp" "$CLOUD_IMG"
+fi
+
+echo "Converting cloud image to qcow2..."
+if [ ! -f "$DISK_PATH" ]; then
+    qemu-img convert -O qcow2 "$CLOUD_IMG" "$DISK_PATH"
+    qemu-img resize "$DISK_PATH" 50G
+fi
+
+echo "Validating Packer config..."
+packer init "$PACKER_FILE"
+packer validate \
+    -var "ssh_user=$SSH_USER" \
+    -var "ssh_pass=$SSH_PASS" \
+    -var "disk_path=$DISK_PATH" \
+    "$PACKER_FILE"
+
+echo "Building with Packer (this will take a while)..."
+packer build \
+    -var "ssh_user=$SSH_USER" \
+    -var "ssh_pass=$SSH_PASS" \
+    -var "disk_path=$DISK_PATH" \
+    "$PACKER_FILE"
+
+echo "Done: $DISK_PATH"
+echo "Next: cd ~/git/kvm-qemu-chatbot && ./define-vm.sh"

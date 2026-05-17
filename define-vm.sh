@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Define the VM in virt-manager via virsh (run once)
+# Define the VM in virt-manager via virsh (for Ubuntu cloud image)
+# Works with both Ubuntu Server (manual desktop install) and pre-built desktop images
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VM_NAME="rust-chatbot"
 DISK_PATH="${DISK_PATH:-$HOME/vms/$VM_NAME.qcow2}"
-ISO_PATH="${ISO_PATH:-$HOME/git/kvm-qemu-chatbot/isos/ubuntu-24.04-desktop-amd64.iso}"
 RAM="${RAM:-8G}"
 CPUS="${CPUS:-4}"
 SPICE_PORT="${SPICE_PORT:-5930}"
@@ -19,18 +20,12 @@ cat > "$LIBVIRT_XML" << EOF
   <vcpu>$CPUS</vcpu>
   <os>
     <type arch='x86_64'>hvm</type>
-    <boot dev='cdrom'/>
     <boot dev='hd'/>
   </os>
   <devices>
     <disk type='file' device='disk'>
       <source file='$DISK_PATH'/>
       <target dev='vda' bus='virtio'/>
-    </disk>
-    <disk type='file' device='cdrom'>
-      <source file='$ISO_PATH'/>
-      <target dev='hda'/>
-      <readonly/>
     </disk>
     <filesystem type='mount' accessmode='passthrough'>
       <source dir='$HOST_RUST_CHATBOT'/>
@@ -46,6 +41,9 @@ cat > "$LIBVIRT_XML" << EOF
       <codec type='duplex'/>
     </sound>
     <input type='tablet' bus='usb'/>
+    <serial console='pty'>
+      <target type='serial' port='0'/>
+    </serial>
     <interface type='user'>
       <model type='virtio'/>
     </interface>
@@ -53,6 +51,6 @@ cat > "$LIBVIRT_XML" << EOF
 </domain>
 EOF
 
-virsh define "$LIBVIRT_XML"
-rm "$LIBVIRT_XML"
-echo "VM '$VM_NAME' defined in virt-manager. Open virt-manager to use it."
+virsh define "$LIBVIRT_XML" 2>/dev/null || virsh undefine "$VM_NAME" 2>/dev/null && virsh define "$LIBVIRT_XML"
+rm -f "$LIBVIRT_XML"
+echo "VM '$VM_NAME' defined. Open virt-manager to use it."
