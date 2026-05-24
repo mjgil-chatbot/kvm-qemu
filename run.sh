@@ -6,8 +6,12 @@ set -euo pipefail
 
 HOST_REPO_ROOT="${HOST_REPO_ROOT:-/host}"
 
-source "$HOST_REPO_ROOT/scripts/common.sh"
-RCC_BIN="$(rust_chatbot_release_dir "$HOST_REPO_ROOT")/rcc"
+if [ -f "$HOST_REPO_ROOT/scripts/common.sh" ]; then
+    source "$HOST_REPO_ROOT/scripts/common.sh"
+    RCC_BIN="$(rust_chatbot_release_dir "$HOST_REPO_ROOT")/rcc"
+else
+    RCC_BIN="$HOST_REPO_ROOT/target/release/rcc"
+fi
 
 # Check if binaries exist on shared mount
 if [ ! -x "$RCC_BIN" ]; then

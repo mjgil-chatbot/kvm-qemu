@@ -9,16 +9,16 @@
   </os>
   <devices>
     <disk type='file' device='disk'>
-      <source file='/home/m/vms/rust-chatbot.qcow2'/>
+      <source file='$HOME/vms/rust-chatbot.qcow2'/>
       <target dev='vda' bus='virtio'/>
     </disk>
     <disk type='file' device='cdrom'>
-      <source file='/home/m/git/kvm-qemu-chatbot/isos/ubuntu-24.04-desktop-amd64.iso'/>
+      <source file='$SCRIPT_DIR/isos/ubuntu-24.04-desktop-amd64.iso'/>
       <target dev='vdb' bus='virtio'/>
       <readonly/>
     </disk>
     <filesystem type='mount' accessmode='readonly'>
-      <source dir='/home/m/git/rust-chatbot'/>
+      <source dir='$HOME/git/rust-chatbot'/>
       <target dir='host'/>
     </filesystem>
     <graphics type='spice' port='5930' autoport='no'>

@@ -1,28 +1,26 @@
-# VM disk images
+# gitignore for kvm-qemu-chatbot
+
+# VM images
 *.qcow2
-*.raw
+*.qcow2.bak
 *.img
+*.raw
 
-# Ubuntu ISO (downloaded, not tracked)
-isos/
+# Packer output
+vms-packer/
+
+# ISO files (downloaded, not committed)
 *.iso
-ubuntu-*.iso
+isos/
 
-# Build artifacts
-target/
+# VM cache
+.cache/
 
-# SSH keys for VM access
-*.pem
-*.key
-
-# Logs
+# QEMU logs
 *.log
 
-# Packer
-*.pkr.hcl.tmp
-*.packer.json
+# Temp files
+*.tmp
 
-# Cloud-init seed
-user-data
-meta-data
-*-seed.iso
+# Backup files
+*.bak

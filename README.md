@@ -13,7 +13,7 @@ Run rust-chatbot inside an isolated Ubuntu Desktop VM using **Packer** for fully
 
 ```bash
 # 1. Build the VM image with the wrapper script
-cd ~/git/kvm-qemu-chatbot
+cd kvm-qemu-chatbot
 ./build.sh
 
 # 2. Define VM in virt-manager
@@ -53,7 +53,7 @@ source "qemu" "vm" {
 
 ```
 Host (QEMU/KVM)
-├── /home/m/git/rust-chatbot/  (9p share, readonly)
+├── rust-chatbot/  (9p share, readonly)
 │   └── target/release/rcc     ← pre-built binary
 │
 └── VM (Ubuntu Desktop, built by Packer)
@@ -65,7 +65,7 @@ Host (QEMU/KVM)
 
 ```bash
 # On host: build your binaries normally
-cd ~/git/rust-chatbot
+cd rust-chatbot
 cargo build --release
 
 # VM uses host binaries via /host mount — no rebuild needed inside VM
@@ -93,7 +93,7 @@ virsh destroy rust-chatbot    # force stop
 
 **Packer fails with "output directory already exists"**
 ```bash
-rm -rf /home/m/vms
+rm -rf ~/vms
 ```
 
 **Packer can't SSH into VM**

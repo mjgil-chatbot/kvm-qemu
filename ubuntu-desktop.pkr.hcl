@@ -44,7 +44,6 @@ EOF
 
   boot_wait    = "60s"
   boot_command = []
-
   communicator = "ssh"
   ssh_username = var.ssh_user
   ssh_password = var.ssh_pass
@@ -79,12 +78,12 @@ build {
 
 variable "disk_path" {
   type    = string
-  default = "/home/m/vms/rust-chatbot.qcow2"
+  default = ""
 }
 
 variable "output_dir" {
   type    = string
-  default = "/home/m/vms-packer"
+  default = ""
 }
 
 variable "disk_checksum" {

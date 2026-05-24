@@ -4,7 +4,7 @@
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
-VM_USER="${VM_USER:-m}"
+VM_USER="${VM_USER:-ubuntu}"
 VM_GIT_DIR="/home/$VM_USER/git"
 VM_KVM_DIR="$VM_GIT_DIR/kvm-qemu-chatbot"
 HOST_RUST_CHATBOT="/host"
@@ -33,7 +33,7 @@ apt-get install -y \
 
 # Set up user
 echo "Configuring user $VM_USER..."
-usermod -aG sudo,kvm,libvirt,m "$VM_USER" 2>/dev/null || true
+usermod -aG sudo,kvm,libvirt "$VM_USER" 2>/dev/null || true
 
 # Mount 9p share
 echo "Setting up /host mount..."

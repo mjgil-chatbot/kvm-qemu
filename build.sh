@@ -10,7 +10,7 @@ DISK_PATH="${DISK_PATH:-$HOME/vms/$VM_NAME.qcow2}"
 OUTPUT_DIR="${OUTPUT_DIR:-$HOME/vms-packer}"
 OUTPUT_DISK="${OUTPUT_DISK:-$OUTPUT_DIR/packer-ubuntu-server}"
 BUILD_SENTINEL="${BUILD_SENTINEL:-$OUTPUT_DIR/.build-complete}"
-CLOUD_IMG="${HOME}/.cache/ubuntu-24.04-server-cloudimg-amd64.img"
+CLOUD_IMG="${CLOUD_IMG:-$HOME/.cache/ubuntu-24.04-server-cloudimg-amd64.img}"
 CLOUD_IMG_URL="https://cloud-images.ubuntu.com/releases/24.04/release-20240605.1/ubuntu-24.04-server-cloudimg-amd64.img"
 CLOUD_IMG_SHA256="${CLOUD_IMG_SHA256:-473db8a545d75017ee86708b38228b89b784289de2dc2dd6bdd2be39df7a792d}"
 PACKER_FILE="${PACKER_FILE:-$SCRIPT_DIR/ubuntu-desktop.pkr.hcl}"
@@ -117,4 +117,4 @@ else
     exit 1
 fi
 
-echo "Next: cd ~/git/kvm-qemu-chatbot && ./define-vm.sh"
+echo "Next: ./define-vm.sh"

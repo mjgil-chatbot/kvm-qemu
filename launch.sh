@@ -49,4 +49,4 @@ fi
     -device usb-tablet \
     -fsdev local,id=host,security_model=mapped-file,readonly=on,path="$HOST_RUST_CHATBOT" \
     -device virtio-9p-pci,fsdev=host,mount_tag=host \
-    -monitor telnet:127.0.0.1:44440,server,nowait \
+    -monitor telnet:127.0.0.1:44440,server,nowait

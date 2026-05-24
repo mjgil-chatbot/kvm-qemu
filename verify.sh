@@ -14,7 +14,6 @@ SSH_PORT="${SSH_PORT:-2229}"
 TIMEOUT_SECONDS="${TIMEOUT_SECONDS:-300}"
 HOST_RUST_CHATBOT="${HOST_RUST_CHATBOT:-$HOME/git/rust-chatbot}"
 QEMU_PID=""
-
 usage() {
     cat <<EOF
 Usage: ./verify.sh
