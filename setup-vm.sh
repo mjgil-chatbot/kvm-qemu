@@ -5,15 +5,22 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 VM_USER="${VM_USER:-ubuntu}"
-VM_GIT_DIR="/home/$VM_USER/git"
+VM_HOME="$(getent passwd "$VM_USER" | cut -d: -f6)"
+if [ -z "$VM_HOME" ]; then
+    echo "Unable to resolve the home directory for $VM_USER" >&2
+    exit 1
+fi
+
+VM_GIT_DIR="${VM_GIT_DIR:-$VM_HOME/git}"
 VM_KVM_DIR="$VM_GIT_DIR/kvm-qemu-chatbot"
 HOST_RUST_CHATBOT="/host"
+RUST_CHATBOT_REPO_URL="${RUST_CHATBOT_REPO_URL:-}"
 
 echo "[$(date)] Starting VM setup..."
 
 # Wait for network
 echo "Waiting for network..."
-for i in {1..30}; do
+for _ in {1..30}; do
     ping -c1 8.8.8.8 &>/dev/null && break
     sleep 5
 done
@@ -43,10 +50,10 @@ if ! grep -q "/host" /etc/fstab 2>/dev/null; then
 fi
 mount /host || mount -t 9p trans=virtio,ro /dev /host 2>/dev/null || true
 
-# Clone rust-chatbot if not present
-if [ ! -d "$VM_GIT_DIR/rust-chatbot" ]; then
+# Clone rust-chatbot if requested
+if [ -n "$RUST_CHATBOT_REPO_URL" ] && [ ! -d "$VM_GIT_DIR/rust-chatbot" ]; then
     mkdir -p "$VM_GIT_DIR"
-    git clone https://github.com/mjgil/rust-chatbot.git "$VM_GIT_DIR/rust-chatbot"
+    git clone "$RUST_CHATBOT_REPO_URL" "$VM_GIT_DIR/rust-chatbot"
 fi
 
 # Link kvm-qemu-chatbot repo if available
@@ -59,4 +66,8 @@ fi
 systemctl enable ssh
 
 echo "[$(date)] VM setup complete."
-echo "You can now run: cd $VM_GIT_DIR/rust-chatbot && ./run.sh"
+if [ -d "$VM_GIT_DIR/rust-chatbot" ]; then
+    echo "You can now run: cd $VM_GIT_DIR/rust-chatbot && ./run.sh"
+else
+    echo "The shared /host mount is ready. Build rust-chatbot on the host, then run ./run.sh from a checkout inside the guest if needed."
+fi

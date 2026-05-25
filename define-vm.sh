@@ -5,6 +5,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/script-common.sh"
+
 VM_NAME="rust-chatbot"
 OUTPUT_DIR="${OUTPUT_DIR:-$HOME/vms-packer}"
 PACKER_DISK="${OUTPUT_DIR}/packer-ubuntu-server"
@@ -13,7 +15,12 @@ DISK_PATH="${DISK_PATH:-$PACKER_DISK}"
 RAM="${RAM:-8G}"
 CPUS="${CPUS:-4}"
 SPICE_PORT="${SPICE_PORT:-5930}"
-HOST_RUST_CHATBOT="${HOST_RUST_CHATBOT:-$HOME/git/rust-chatbot}"
+
+if ! HOST_RUST_CHATBOT="$(resolve_host_rust_chatbot "$SCRIPT_DIR")"; then
+    echo "Host rust-chatbot checkout not found." >&2
+    echo "Set HOST_RUST_CHATBOT to the repository you want to expose to the guest." >&2
+    exit 1
+fi
 
 if [ ! -f "$DISK_PATH" ]; then
     echo "Disk image not found: $DISK_PATH" >&2

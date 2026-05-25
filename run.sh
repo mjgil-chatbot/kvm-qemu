@@ -7,6 +7,7 @@ set -euo pipefail
 HOST_REPO_ROOT="${HOST_REPO_ROOT:-/host}"
 
 if [ -f "$HOST_REPO_ROOT/scripts/common.sh" ]; then
+    # shellcheck disable=SC1091
     source "$HOST_REPO_ROOT/scripts/common.sh"
     RCC_BIN="$(rust_chatbot_release_dir "$HOST_REPO_ROOT")/rcc"
 else

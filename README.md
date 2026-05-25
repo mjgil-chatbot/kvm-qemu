@@ -1,110 +1,79 @@
-# KVM/QEMU rust-chatbot Setup
+# kvm-qemu-chatbot
 
-Run rust-chatbot inside an isolated Ubuntu Desktop VM using **Packer** for fully-automated image builds, with **virt-manager** for VM management.
+Run `rust-chatbot` inside an isolated Ubuntu Desktop VM built with Packer and launched with libvirt or raw QEMU.
+
+## What This Repository Does
+
+- Builds a reusable Ubuntu qcow2 image with Desktop, SSH, and SPICE support.
+- Defines a libvirt VM that mounts a host `rust-chatbot` checkout read-only at `/host`.
+- Runs the guest-side launcher against the host-built `rcc` binary.
+- Provides CI-safe validation for the shell scripts and Packer template.
+
+Implementation details live in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Prerequisites
 
-- QEMU/KVM + libvirt installed (`qemu-kvm`, `libvirt-daemon-system`, `virt-manager`)
-- Packer (`brew install packer` or [hashicorp.com](https://developer.hashicorp.com/packer/install))
-- User in `kvm` and `libvirt` groups: `sudo usermod -aG kvm,libvirt $USER`
-- Reboot required after adding groups
+- Linux host with QEMU/KVM and libvirt
+- Packer
+- `qemu-img`
+- `sshpass`
+- A `rust-chatbot` checkout available either:
+  - as a sibling repository next to this one, or
+  - via `HOST_RUST_CHATBOT`
 
-## Setup
+## Quick Start
 
 ```bash
-# 1. Build the VM image with the wrapper script
-cd kvm-qemu-chatbot
 ./build.sh
-
-# 2. Define VM in virt-manager
 ./define-vm.sh
-
-# 3. Open virt-manager → double-click "rust-chatbot" → Start
-virt-manager
 ```
 
-## Packer + QEMU (Best Practices)
-
-**HCL2 format** — `.pkr.hcl` files, not JSON.
-
-```hcl
-source "qemu" "vm" {
-  iso_url      = "/path/to/disk.qcow2"  # disk image, not ISO
-  iso_checksum = "none"                  # required but can be "none" for local files
-  disk_image   = true                    # tells Packer iso_url is a disk, not ISO
-  format       = "qcow2"
-  communicator = "ssh"                   # required for provisioners
-  ssh_username = "ubuntu"
-  ssh_password = "ubuntu"
-  ssh_timeout  = "60m"
-  boot_wait    = "60s"                   # wait for cloud-init to bring up SSH
-  boot_command = []                      # empty for cloud images that auto-boot
-}
-```
-
-**Key points:**
-- `iso_checksum` is always required — use `"none"` for local files
-- `disk_image = true` when `iso_url` points to a qcow2/raw image (not an ISO)
-- `boot_wait = "60s"` for cloud images (they boot themselves, no boot_command needed)
-- SSH communicator is required for provisioners to run
-- `output_directory` must not exist before running `packer build`
-
-## Architecture
-
-```
-Host (QEMU/KVM)
-├── rust-chatbot/  (9p share, readonly)
-│   └── target/release/rcc     ← pre-built binary
-│
-└── VM (Ubuntu Desktop, built by Packer)
-    └── /host/                 ← mounted rust-chatbot repo root
-        └── target/release/rcc ← executed by run.sh
-```
-
-## Workflow
+Open the VM with your preferred libvirt UI or `virsh`, then start the guest-side launcher from a checkout inside the VM:
 
 ```bash
-# On host: build your binaries normally
-cd rust-chatbot
-cargo build --release
-
-# VM uses host binaries via /host mount — no rebuild needed inside VM
-
-# Check VM status
-virsh list --all
-virsh start rust-chatbot
-virsh shutdown rust-chatbot   # graceful
-virsh destroy rust-chatbot    # force stop
+./run.sh
 ```
 
-## File Overview
+## Configuration
 
-| File | Purpose |
-|------|---------|
-| `create-disk.sh` | Download Ubuntu cloud img, convert to qcow2, resize |
-| `ubuntu-desktop.pkr.hcl` | Packer HCL2 build config |
-| `define-vm.sh` | Register VM with virt-manager via virsh |
-| `setup-vm.sh` | Post-install script (run inside VM) |
-| `run.sh` | Launch rust-chatbot inside VM |
-| `rust-chatbot.service` | systemd unit (host) |
-| `rust-chatbot.timer` | systemd timer (5-min auto-run) |
+The scripts intentionally avoid hardcoded workstation-specific repository paths.
 
-## Troubleshooting
+- `HOST_RUST_CHATBOT`: host checkout exposed to the guest as `/host`
+- `DISK_PATH`: qcow2 location used by `build.sh`, `launch.sh`, and `define-vm.sh`
+- `OUTPUT_DIR`: Packer output directory
+- `SSH_USER` and `SSH_PASS`: guest credentials used during build and verification
+- `RUST_CHATBOT_REPO_URL`: optional repository URL for `setup-vm.sh` if you want the guest to clone `rust-chatbot`
 
-**Packer fails with "output directory already exists"**
-```bash
-rm -rf ~/vms
-```
+If `HOST_RUST_CHATBOT` is unset, the scripts look for a sibling `../rust-chatbot` checkout automatically.
 
-**Packer can't SSH into VM**
-- Cloud images need a NoCloud seed; this repo now injects it via `cd_content`
-- Keep `SSH_USER=ubuntu` unless you also change the cloud-init seed
-- Try the wrapper: `./build.sh`
+## Repository Layout
 
-**VM won't boot**
-- Ensure KVM acceleration: `ls /dev/kvm` — if missing, check VT-x/AMD-V in BIOS
-- Try: `qemu-system-x86_64 -enable-kvm -m 8G -hda ~/vms/rust-chatbot.qcow2`
+- `build.sh`: prepares the base cloud image, validates the Packer template, and builds the VM image
+- `define-vm.sh`: registers the built image with libvirt
+- `verify.sh`: boots the built image under QEMU and waits for SSH readiness
+- `run.sh`: launches `rcc codex` from the `/host` mount inside the guest
+- `setup-vm.sh`: optional first-boot helper for configuring a guest manually
+- `script-common.sh`: shared host-path resolution for the shell entrypoints
+- `.github/workflows/ci.yml`: CI validation workflow
 
-**No SPICE display**
-- Connect with: `remote-viewer spice://localhost:5930`
-- Or: `virt-manager` → open VM → View → Console → SPICE
+## CI Validation
+
+CI runs repository-safe checks only:
+
+- bash syntax validation
+- `shellcheck`
+- executable-bit enforcement for `*.sh`
+- README and architecture doc scans for workstation-specific absolute paths
+- `packer init` and `packer validate` against a temporary qcow2 image
+
+The workflow does not perform a full VM build or boot, because hosted CI runners do not provide the KVM environment this repository targets.
+
+## Security Notes
+
+- The default guest SSH password is intended for disposable local VMs. Override `SSH_PASS` for anything persistent.
+- The host `rust-chatbot` checkout is mounted read-only into the guest.
+- Review local changes before publishing built images or cloud-init data derived from your environment.
+
+## License
+
+This repository is licensed under the BSD Zero Clause License. See [LICENSE](LICENSE).

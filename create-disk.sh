@@ -37,6 +37,3 @@ qemu-img resize "$DISK_PATH" 50G
 echo "Done: $DISK_PATH"
 echo ""
 echo "Next: ./define-vm.sh && virt-manager"
-echo ""
-echo "Inside VM after boot (auto-installs ubuntu-desktop on first run):"
-echo '  curl -sL https://raw.githubusercontent.com/mjgil/kvm-qemu-chatbot/main/setup-vm.sh | bash'

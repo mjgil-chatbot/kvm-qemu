@@ -69,8 +69,6 @@ build {
       "usermod -aG sudo ${var.ssh_user}",
       "mkdir -p /host",
       "grep -q '^host /host 9p ' /etc/fstab || echo 'host /host 9p trans=virtio,ro  0  0' >> /etc/fstab",
-      "mkdir -p /home/${var.ssh_user}/git",
-      "git clone https://github.com/mjgil/rust-chatbot.git /home/${var.ssh_user}/git/rust-chatbot || true",
       "systemctl enable ssh"
     ]
   }

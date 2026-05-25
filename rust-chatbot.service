@@ -4,9 +4,9 @@ After=network.target
 
 [Service]
 Type=simple
-# User=  # Uncomment and set your username
-ExecStart=%h/git/kvm-qemu-chatbot/run.sh
-WorkingDirectory=%h/git/rust-chatbot
+EnvironmentFile=-%h/.config/kvm-qemu-chatbot.env
+ExecStart=/usr/bin/env bash -lc 'cd "${KVM_QEMU_CHATBOT_DIR:?set KVM_QEMU_CHATBOT_DIR in the environment file}" && exec ./run.sh'
+WorkingDirectory=%h
 Restart=on-failure
 RestartSec=30
 
